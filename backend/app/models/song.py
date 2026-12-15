@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, Text
 from app.database import Base
 from sqlalchemy.orm import relationship
 
@@ -8,7 +8,7 @@ class Song(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True, nullable=False)
     file_seq = Column(String, index=True)
-    file_lyric = Column(String, index=True, nullable=False)
+    file_lyric = Column(Text, nullable=False)
 
     song_artists = relationship(
         "SongArtist",
