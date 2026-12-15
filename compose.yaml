@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-eb_music}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-eb}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-eb_music}
+      CAMERAS: ${CAMERAS:-0}
+      CAMERA_FPS: ${CAMERA_FPS:-30}
+      MEDIAMTX_API_URL: http://mediamtx:9997
+    devices:
+      # Webcam of the host machine, seen inside the container as /dev/video0.
+      - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.22.1
+    restart: unless-stopped
+    environment:
+      # LAN IP of this machine: phones send their video to it.
+      MTX_WEBRTCADDITIONALHOSTS: ${HOST_IP:?Set HOST_IP in .env (LAN IP of this machine)}
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro,z  # z: needed on SELinux systems (Fedora)
+    ports:
+      - "8189:8189/udp"   # WebRTC video
+      - "8189:8189/tcp"   # WebRTC video when UDP is blocked
+      - "8554:8554"       # RTSP, to open cameras in VLC or record them
+      - "127.0.0.1:8889:8889"  # WebRTC signaling, only for `pnpm dev`
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      HOST_IP: ${HOST_IP}
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+    ports:
+      - "${APP_PORT:-8090}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - certs:/etc/nginx/certs
+    depends_on:
+      - backend
+      - mediamtx
+
+volumes:
+  db-data:
+  storage:
+  certs:

@@ -20,6 +20,8 @@ export function AppShell({ children }: AppShellProps) {
           <nav className="app-nav" aria-label="Navegación principal">
             <NavLink to="/songs">Secuencias</NavLink>
             <NavLink to="/lyrics">Letras</NavLink>
+            <NavLink to="/cameras" end>Cámaras</NavLink>
+            <NavLink to="/transmit">Transmitir</NavLink>
           </nav>
         </header>
         {children}

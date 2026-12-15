@@ -20,6 +20,7 @@ export default function HomePage() {
           <nav className="nav-links" aria-label="Navegación principal">
             <Link to="/songs">Seqs</Link>
             <Link to="/lyrics">Letras</Link>
+            <Link to="/cameras">Cámaras</Link>
           </nav>
 
         <Link to="/songs" className="btn-login">

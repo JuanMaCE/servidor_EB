@@ -1,0 +1,48 @@
+# MediaMTX: receives the video each person sends from the browser (WebRTC/WHIP)
+# and forwards it, without re-encoding, to the camera panel (WebRTC/WHEP).
+# Options not listed here keep MediaMTX's defaults.
+logLevel: info
+
+authMethod: internal
+authInternalUsers:
+  # Open access on the local network: anyone can send a camera under cam/
+  # and anyone can watch. The API port is not published outside Docker.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish
+        path: ~^cam/
+      - action: read
+        path:
+      - action: api
+
+api: true
+apiAddress: :9997
+
+# WebRTC: signaling over HTTP (behind nginx, which adds HTTPS);
+# video over UDP 8189, with TCP 8189 as a fallback.
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# Inside Docker the container IPs are not reachable by phones, so only the
+# host's LAN IP (HOST_IP in .env, via MTX_WEBRTCADDITIONALHOSTS) is announced.
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: []
+
+# RTSP stays on so cameras can be opened in VLC or recorded:
+#   rtsp://HOST_IP:8554/cam/<name>
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: :8554
+
+# Unused protocols.
+rtmp: false
+hls: false
+srt: false
+moq: false
+
+paths:
+  all_others:

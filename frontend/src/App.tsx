@@ -1,5 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import CameraWall from './pages/Cameras/CameraWall';
 import HomePage from './pages/Home/HomePage';
+import TransmitPage from './pages/Cameras/TransmitPage';
 import LyricsManager from './pages/Lyrics/LyricsManager';
 import SongManager from './pages/Song/SongManager';
 
@@ -22,6 +24,8 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/songs" element={<SongManager />} />
         <Route path="/lyrics" element={<LyricsManager />} />
+        <Route path="/cameras" element={<CameraWall />} />
+        <Route path="/transmit" element={<TransmitPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
