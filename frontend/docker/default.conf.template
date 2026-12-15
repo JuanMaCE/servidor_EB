@@ -1,9 +1,15 @@
-# ${HOST_IP} and ${HTTPS_PORT} are filled in from the environment when the container starts.
+# ${APP_PORT}, ${HTTPS_PORT} and ${HOST_IP} are filled in from the environment when the container starts.
 
-# Plain HTTP only redirects: browsers allow the camera only over HTTPS.
+# HTTP: the whole app, so OBS can open /view/... without dealing with the certificate.
+# Only sending a camera needs HTTPS (browsers block the camera on plain HTTP).
 server {
     listen 80;
-    return 301 https://$host:${HTTPS_PORT}$request_uri;
+
+    location = /transmit {
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
+    }
+
+    include /etc/nginx/conf.d/snippets/app.conf;
 }
 
 server {
@@ -13,45 +19,5 @@ server {
     ssl_certificate     /etc/nginx/certs/eb.crt;
     ssl_certificate_key /etc/nginx/certs/eb.key;
 
-    root /usr/share/nginx/html;
-    index index.html;
-
-    # Sequences can be up to 20 MB.
-    client_max_body_size 25m;
-
-    # API: same /api prefix the Vite dev proxy uses.
-    location /api/ {
-        proxy_pass http://backend:8000/;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    # Server webcam stream (MJPEG): send each frame as soon as it arrives.
-    location ~ ^/api/cameras/\d+/stream$ {
-        rewrite ^/api/(.*)$ /$1 break;
-        proxy_pass http://backend:8000;
-        proxy_http_version 1.1;
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 1h;
-    }
-
-    # WebRTC signaling (WHIP to send a camera, WHEP to watch one).
-    # The video itself goes straight to MediaMTX on port 8189.
-    location /media/ {
-        proxy_pass http://mediamtx:8889/;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        # MediaMTX answers with the session address (used to close it);
-        # keep it relative so it works on any host and port.
-        proxy_redirect ~^(?:https?://[^/]+)?/(.*)$ /media/$1;
-        absolute_redirect off;
-    }
-
-    # React Router: unknown paths load the app.
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
+    include /etc/nginx/conf.d/snippets/app.conf;
 }

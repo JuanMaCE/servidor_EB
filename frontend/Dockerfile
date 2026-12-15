@@ -16,6 +16,7 @@ RUN apk add --no-cache openssl
 
 COPY docker/10-generate-cert.sh /docker-entrypoint.d/
 COPY docker/default.conf.template /etc/nginx/templates/
+COPY docker/snippets/ /etc/nginx/templates/snippets/
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80 443

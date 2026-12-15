@@ -19,12 +19,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-eb}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-eb_music}
-      CAMERAS: ${CAMERAS:-0}
-      CAMERA_FPS: ${CAMERA_FPS:-30}
       MEDIAMTX_API_URL: http://mediamtx:9997
-    devices:
-      # Webcam of the host machine, seen inside the container as /dev/video0.
-      - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
     volumes:
       - storage:/app/storage
     depends_on:
@@ -50,6 +45,7 @@ services:
     restart: unless-stopped
     environment:
       HOST_IP: ${HOST_IP}
+      APP_PORT: ${APP_PORT:-8090}
       HTTPS_PORT: ${HTTPS_PORT:-8443}
     ports:
       - "${APP_PORT:-8090}:80"

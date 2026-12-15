@@ -2,13 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Radio, ShieldAlert, Square, Video } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
-import { createRemotePath } from '../../services/cameras';
-import { TARGET_FPS, measureFps, publishCamera } from '../../services/webrtc';
-import type { WebRtcSession } from '../../services/webrtc';
+import { CopyLinkButton } from '../../components/CopyLinkButton';
+import { useAppConfig } from '../../hooks/useAppConfig';
+import { getCameraPath, getViewUrl } from '../../services/cameras';
+import { DEFAULT_QUALITY, QUALITIES, TARGET_FPS, measureVideo, publishCamera } from '../../services/webrtc';
+import type { Quality, VideoStats, WebRtcSession } from '../../services/webrtc';
 
 type Status = 'idle' | 'starting' | 'live' | 'reconnecting' | 'error';
 
 const NAME_KEY = 'eb-camera-name';
+const QUALITY_KEY = 'eb-camera-quality';
+
+function savedQuality(): Quality {
+  const value = localStorage.getItem(QUALITY_KEY);
+  return value && value in QUALITIES ? value as Quality : DEFAULT_QUALITY;
+}
 const RECONNECT_DELAY_MS = 2000;
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -34,13 +42,18 @@ export default function TransmitPage() {
   const [deviceId, setDeviceId] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
-  const [fps, setFps] = useState<number | null>(null);
-  const [resolution, setResolution] = useState('');
+  const [quality, setQuality] = useState<Quality>(savedQuality);
+  const [sending, setSending] = useState<VideoStats | null>(null);
+  // What the camera itself delivers; may be less than the chosen quality.
+  const [cameraSize, setCameraSize] = useState<{ width: number; height: number } | null>(null);
+  const [cameraPath, setCameraPath] = useState('');
+  const config = useAppConfig();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef<WebRtcSession | null>(null);
   const pathRef = useRef('');
+  const qualityRef = useRef<Quality>(quality);
   const activeRef = useRef(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -60,7 +73,7 @@ export default function TransmitPage() {
     const stream = streamRef.current;
     if (!stream || !activeRef.current) return;
     try {
-      const session = await publishCamera(pathRef.current, stream);
+      const session = await publishCamera(pathRef.current, stream, qualityRef.current);
       if (!activeRef.current) {
         session.close();
         return;
@@ -84,7 +97,7 @@ export default function TransmitPage() {
     sessionRef.current?.close();
     sessionRef.current = null;
     setStatus('reconnecting');
-    setFps(null);
+    setSending(null);
     clearTimeout(reconnectTimer.current);
     reconnectTimer.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
   }
@@ -99,8 +112,8 @@ export default function TransmitPage() {
     if (videoRef.current) videoRef.current.srcObject = null;
     void wakeLockRef.current?.release().catch(() => undefined);
     wakeLockRef.current = null;
-    setFps(null);
-    setResolution('');
+    setSending(null);
+    setCameraSize(null);
     setStatus(nextStatus);
   };
 
@@ -109,6 +122,9 @@ export default function TransmitPage() {
     const cleanName = name.trim();
     if (!cleanName) return;
     localStorage.setItem(NAME_KEY, cleanName);
+    localStorage.setItem(QUALITY_KEY, quality);
+    qualityRef.current = quality;
+    const target = QUALITIES[quality];
     setError('');
     setStatus('starting');
 
@@ -117,8 +133,8 @@ export default function TransmitPage() {
         audio: false,
         video: {
           ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }),
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: target.width },
+          height: { ideal: target.height },
           frameRate: { ideal: TARGET_FPS },
         },
       });
@@ -127,14 +143,15 @@ export default function TransmitPage() {
       if (videoRef.current) videoRef.current.srcObject = stream;
 
       const settings = stream.getVideoTracks()[0]?.getSettings();
-      if (settings?.width && settings.height) setResolution(`${settings.width}×${settings.height}`);
+      if (settings?.width && settings.height) setCameraSize({ width: settings.width, height: settings.height });
       if (settings?.deviceId) setDeviceId(settings.deviceId);
 
       // Device names are only available after the permission is granted.
       const all = await navigator.mediaDevices.enumerateDevices();
       setDevices(all.filter((device) => device.kind === 'videoinput'));
 
-      pathRef.current = createRemotePath(cleanName);
+      pathRef.current = getCameraPath(cleanName);
+      setCameraPath(pathRef.current);
       await requestWakeLock();
       await connect();
     } catch (startError) {
@@ -143,12 +160,12 @@ export default function TransmitPage() {
     }
   };
 
-  // Frames per second actually sent, measured by the browser.
+  // What is actually being sent (resolution, fps, and why it is lower if it is), measured by the browser.
   useEffect(() => {
     if (status !== 'live') return undefined;
     const timer = setInterval(() => {
       const peer = sessionRef.current?.peer;
-      if (peer) void measureFps(peer).then(setFps);
+      if (peer) void measureVideo(peer).then(setSending);
     }, 1000);
     return () => clearInterval(timer);
   }, [status]);
@@ -178,7 +195,7 @@ export default function TransmitPage() {
           <div className="status-notice status-error" role="alert">
             <ShieldAlert size={28} />
             <p>El navegador solo permite usar la cámara en una conexión segura.</p>
-            <a className="button button-primary" href={`https://${window.location.hostname}:8443${window.location.pathname}`}>
+            <a className="button button-primary" href={`https://${window.location.hostname}${config?.httpsPort && config.httpsPort !== '443' ? `:${config.httpsPort}` : ''}${window.location.pathname}`}>
               Abrir con HTTPS
             </a>
           </div>
@@ -221,14 +238,40 @@ export default function TransmitPage() {
                 </select>
               </label>
             )}
+            <label>
+              Calidad
+              <select value={quality} onChange={(event) => setQuality(event.target.value as Quality)} disabled={isRunning}>
+                {(Object.keys(QUALITIES) as Quality[]).map((key) => (
+                  <option key={key} value={key}>{QUALITIES[key].label}</option>
+                ))}
+              </select>
+            </label>
+            {quality === '1080p' && !isRunning && (
+              <p className="current-file">
+                1080p usa unos 5 Mbps de red. Funciona mejor con la cámara trasera y buena señal de WiFi.
+              </p>
+            )}
+            {cameraSize && isRunning && cameraSize.height < QUALITIES[quality].height && (
+              <p className="current-file">
+                Tu cámara entrega como máximo {cameraSize.width}×{cameraSize.height}. Prueba con otra cámara del dispositivo si tiene.
+              </p>
+            )}
+            {status === 'live' && sending?.limitation === 'bandwidth' && (
+              <p className="form-warning">La red está lenta: se está enviando a menor resolución para no perder fluidez.</p>
+            )}
+            {status === 'live' && sending?.limitation === 'cpu' && (
+              <p className="form-warning">El dispositivo no da abasto: se está enviando a menor resolución. Prueba una calidad más baja.</p>
+            )}
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="form-actions">
               {isRunning ? (
-                <button type="button" className="button button-quiet" onClick={() => stop()}>
+                // Different keys: if React reused the same element, the click on "Detener"
+                // would end on a submit button and start the transmission again.
+                <button key="stop" type="button" className="button button-quiet" onClick={() => stop()}>
                   <Square size={16} /> Detener
                 </button>
               ) : (
-                <button type="submit" className="button button-primary">
+                <button key="start" type="submit" className="button button-primary">
                   <Radio size={18} /> Empezar a transmitir
                 </button>
               )}
@@ -255,13 +298,23 @@ export default function TransmitPage() {
                 </p>
               </div>
               {status === 'live' && (
-                <p className="camera-stats">
-                  {resolution && <span>{resolution}</span>}
-                  <span>{fps ?? '–'} fps</span>
+                <p className="camera-stats" title="Lo que realmente se está enviando">
+                  <span>{sending?.width && sending.height ? `${sending.width}×${sending.height}` : '–'}</span>
+                  <span>{sending?.fps ?? '–'} fps</span>
                 </p>
               )}
             </div>
           </article>
+          {cameraPath && config && (
+            <div className="glass-panel obs-link">
+              <div className="entity-copy">
+                <h3>Enlace para OBS</h3>
+                <p>Pégalo en OBS como fuente de "Navegador". Es el mismo cada vez que transmites desde este dispositivo con este nombre.</p>
+                <code>{getViewUrl(cameraPath, config)}</code>
+              </div>
+              <CopyLinkButton url={getViewUrl(cameraPath, config)} label="Copiar enlace para OBS" />
+            </div>
+          )}
         </section>
       </main>
     </AppShell>
