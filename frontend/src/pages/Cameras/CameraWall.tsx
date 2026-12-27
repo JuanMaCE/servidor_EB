@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Maximize2, Radio, Smartphone, VideoOff } from 'lucide-react';
+import { Maximize2, QrCode, Radio, Smartphone, VideoOff } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { AppShell } from '../../components/AppShell';
 import { CopyLinkButton } from '../../components/CopyLinkButton';
 import { StatusNotice } from '../../components/StatusNotice';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { useCameraStream } from '../../hooks/useCameraStream';
 import type { FeedState } from '../../hooks/useCameraStream';
-import { getCameras, getViewUrl } from '../../services/cameras';
+import { getCameras, getTransmitUrl, getViewUrl } from '../../services/cameras';
 import type { Camera } from '../../services/cameras';
 
 const REFRESH_MS = 3000; // new cameras appear on their own
@@ -88,6 +89,24 @@ function CameraFeed({ camera, viewUrl }: { camera: Camera; viewUrl: string | nul
   );
 }
 
+/** QR code another person scans to open the transmit page on their phone. */
+function TransmitQr({ url }: { url: string }) {
+  return (
+    <aside className="glass-panel transmit-qr">
+      <div className="transmit-qr-code">
+        <QRCodeSVG value={url} size={148} marginSize={2} title="Código QR para transmitir una cámara" />
+      </div>
+      <div className="entity-copy">
+        <p className="eyebrow"><QrCode size={14} /> Suma tu cámara</p>
+        <h3>Escanea para transmitir</h3>
+        <p>Apunta la cámara del celular a este código. Debe estar en la misma red WiFi. La primera vez, acepta el aviso del certificado.</p>
+        <code>{url}</code>
+      </div>
+      <CopyLinkButton url={url} label="Copiar enlace para transmitir" />
+    </aside>
+  );
+}
+
 export default function CameraWall() {
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -137,6 +156,7 @@ export default function CameraWall() {
             <Radio size={18} /> Transmitir mi cámara
           </Link>
         </div>
+        {config && <TransmitQr url={getTransmitUrl(config)} />}
         <StatusNotice
           loading={isLoading && !cameras.length}
           error={error}
@@ -146,7 +166,7 @@ export default function CameraWall() {
         />
         {!error && !cameras.length && !isLoading && (
           <p className="camera-hint">
-            Todavía no hay cámaras transmitiendo. Para sumar una, abre <strong>{window.location.origin}/transmit</strong> desde un celular o computadora en la misma red.
+            Todavía no hay cámaras transmitiendo. Para sumar una, escanea el código QR desde un celular en la misma red.
           </p>
         )}
         {cameras.length > 0 && (

@@ -100,6 +100,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .camera-stats span { padding: 0.3rem 0.55rem; border-radius: 0.5rem; background: rgba(51, 65, 85, 0.5); }
 .camera-hint { margin: 0 0 1.25rem; padding: 0.85rem 1rem; border-radius: 0.8rem; color: #93c5fd; background: rgba(37, 99, 235, 0.1); font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
 .entity-form select { width: 100%; border: 1px solid rgba(148, 163, 184, 0.13); border-radius: 0.75rem; padding: 0.85rem 0.95rem; color: #fff; background: rgba(30, 41, 59, 0.55); }
+.transmit-qr { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; padding: 1rem 1.15rem; border-radius: 1rem; }
+.transmit-qr-code { flex: 0 0 auto; padding: 0.4rem; border-radius: 0.8rem; background: #fff; line-height: 0; }
+.transmit-qr .entity-copy { flex: 1 1 auto; }
+.transmit-qr .eyebrow { display: inline-flex; align-items: center; gap: 0.35rem; }
+.transmit-qr .entity-copy p:not(.eyebrow) { margin: 0.2rem 0 0.6rem; color: #94a3b8; font-size: 0.85rem; white-space: normal; line-height: 1.45; }
+.transmit-qr code { display: block; overflow-wrap: anywhere; color: #93c5fd; font-size: 0.8rem; }
 .obs-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: 1rem 1.15rem; border-radius: 1rem; }
 .obs-link .entity-copy p { margin: 0.2rem 0 0.6rem; white-space: normal; line-height: 1.45; }
 .obs-link code { display: block; overflow-wrap: anywhere; color: #93c5fd; font-size: 0.8rem; }
@@ -115,10 +121,13 @@ html.view-mode, html.view-mode body { min-width: 0; background: transparent; ove
 
 @media (max-width: 760px) {
   .manager-layout { grid-template-columns: 1fr; }
-  .app-header { min-height: 76px; }
+  .app-header { min-height: 76px; flex-wrap: wrap; row-gap: 0.25rem; padding-block: 0.75rem; }
+  .app-nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .app-nav a { flex: 0 0 auto; }
   .app-brand span { display: none; }
   .app-nav a { padding-inline: 0.65rem; font-size: 0.8rem; }
   .entity-card { align-items: flex-start; }
+  .transmit-qr { flex-direction: column; align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

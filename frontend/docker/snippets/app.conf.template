@@ -5,11 +5,11 @@ index index.html;
 # Sequences can be up to 20 MB.
 client_max_body_size 25m;
 
-# Public ports, so the app can build links (OBS view, HTTPS for /transmit).
+# Public ports and LAN IP, so the app can build links (OBS view, HTTPS and QR for /transmit).
 location = /config.json {
     default_type application/json;
     add_header Cache-Control no-store;
-    return 200 '{"httpPort":"${APP_PORT}","httpsPort":"${HTTPS_PORT}"}';
+    return 200 '{"httpPort":"${APP_PORT}","httpsPort":"${HTTPS_PORT}","hostIp":"${HOST_IP}"}';
 }
 
 # API: same /api prefix the Vite dev proxy uses.

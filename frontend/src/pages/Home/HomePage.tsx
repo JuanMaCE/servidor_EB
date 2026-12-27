@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Music2, AudioLines, ChartColumnBig, Play } from "lucide-react";
+import { Music2, AudioLines, ChartColumnBig, Play, Radio, Video } from "lucide-react";
 import { Link } from 'react-router-dom'; 
 import '../../styles/HomePage.css';
 
@@ -21,6 +21,7 @@ export default function HomePage() {
             <Link to="/songs">Seqs</Link>
             <Link to="/lyrics">Letras</Link>
             <Link to="/cameras">Cámaras</Link>
+            <Link to="/transmit">Transmitir</Link>
           </nav>
 
         <Link to="/songs" className="btn-login">
@@ -51,8 +52,8 @@ export default function HomePage() {
               <Play size={20} fill="currentColor" /> Empieza
             </Link>
             
-            <Link to="/lyrics" className="btn-secondary">
-              Explorar letras
+            <Link to="/transmit" className="btn-secondary">
+              <Radio size={20} /> Transmitir mi cámara
             </Link>
           </div>
         </motion.div>
@@ -74,6 +75,18 @@ export default function HomePage() {
             <h3>Letras</h3>
             <p>Importa archivos, revisa su contenido y mantén tus letras al día.</p>
             <Link to="/lyrics">Gestionar letras</Link>
+          </motion.article>
+
+          <motion.article whileHover={{ y: -8 }} className="card">
+            <div className="card-icon icon-blue">
+              <Video color="#60a5fa" size={32} />
+            </div>
+            <h3>Cámaras</h3>
+            <p>Transmite la cámara de tu teléfono y mira todas las señales en vivo.</p>
+            <div className="card-links">
+              <Link to="/transmit">Transmitir</Link>
+              <Link to="/cameras">Ver cámaras</Link>
+            </div>
           </motion.article>
 
           <motion.article whileHover={{ y: -8 }} className="card card-muted">

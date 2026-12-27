@@ -84,6 +84,16 @@ docker compose down -v           # stop and delete the data
 
 Set `HOST_IP` in `.env` to this machine's LAN IP (`ip route get 1.1.1.1` shows it): phones send their video to that address.
 
+On Linux, `update-ip.sh` does this for you:
+
+```bash
+./update-ip.sh              # update HOST_IP and restart what uses it, only if the IP changed
+./update-ip.sh --install    # also check every minute and at boot (systemd)
+./update-ip.sh --uninstall  # stop checking automatically
+```
+
+When the IP changes, live cameras are cut for a moment and each phone must open the new address and accept the certificate again.
+
 ## Local development
 
 ### Requirements

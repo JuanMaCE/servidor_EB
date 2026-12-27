@@ -40,6 +40,8 @@ export function getCameraPath(name: string): string {
 interface AppConfig {
   httpPort: string;
   httpsPort: string;
+  /** LAN IP of the server (HOST_IP), so phones get an address they can reach. */
+  hostIp?: string;
 }
 
 let configPromise: Promise<AppConfig> | null = null;
@@ -60,6 +62,18 @@ export function getViewUrl(path: string, config: AppConfig): string {
   const port = config.httpPort && config.httpPort !== '80' ? `:${config.httpPort}` : '';
   const protocol = config.httpPort === window.location.port ? window.location.protocol : 'http:';
   return `${protocol}//${window.location.hostname}${port}/view/${path}`;
+}
+
+/**
+ * Address another device opens to send its camera (shown as a QR code).
+ * Uses the LAN IP, because "localhost" on the server means nothing to a phone.
+ */
+export function getTransmitUrl(config: AppConfig): string {
+  const host = config.hostIp || window.location.hostname;
+  const isDev = config.httpsPort === window.location.port;
+  const protocol = isDev ? window.location.protocol : 'https:';
+  const port = config.httpsPort && config.httpsPort !== '443' ? `:${config.httpsPort}` : '';
+  return `${protocol}//${host}${port}/transmit`;
 }
 
 export async function copyText(text: string): Promise<boolean> {
